@@ -1,7 +1,7 @@
 {
-  "name": "agent2api-agentrouter",
-  "version": "0.10.2",
-  "description": "AgentRouter 的 Agent2API 提供商插件，兼容 Magpie / OpenCode 插件接口。",
+  "name": "magpie-agentrouter",
+  "version": "0.11.0",
+  "description": "AgentRouter 的 Magpie 供应商插件：模型调用、余额查询与每日签到。",
   "type": "module",
   "main": "./src/index.mjs",
   "dependencies": {
@@ -25,18 +25,18 @@
     "LICENSE"
   ],
   "keywords": [
-    "agent2api",
-    "opencode",
-    "opencode-plugin",
     "magpie",
     "magpie-plugin",
+    "opencode",
+    "opencode-plugin",
+    "provider",
     "agentrouter",
     "llm-gateway"
   ],
   "license": "MIT",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/Hal-Wang17/agent2api-agentrouter.git"
+    "url": "git+https://github.com/Hal-Wang17/magpie-agentrouter.git"
   },
   "magpie": {
     "name": "AgentRouter",
@@ -51,7 +51,7 @@
     }
   },
   "bugs": {
-    "url": "https://github.com/Hal-Wang17/agent2api-agentrouter/issues"
+    "url": "https://github.com/Hal-Wang17/magpie-agentrouter/issues"
   },
-  "homepage": "https://github.com/Hal-Wang17/agent2api-agentrouter#readme"
+  "homepage": "https://github.com/Hal-Wang17/magpie-agentrouter#readme"
 }

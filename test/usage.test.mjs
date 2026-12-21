@@ -160,21 +160,15 @@ test("a domestic-site account prefers its own balance endpoint", async t => {
   assert.deepEqual(calls, ["https://ps.air-outer.com/api/user/self"]);
 });
 
-test("a successful balance check clears a legacy plugin sign-in warning using only the stored token", async t => {
-  const auth = { ...airAuth, type: "api", agent2apiSignIn: "expired" };
-  const { result, calls } = await usage(t, balance(), auth, {}, ["https://ps.air-outer.com"]);
-  assert.equal(result.balance, "150.00 USD");
-  assert.equal(result.signIn, "renewed");
-  assert.deepEqual(calls, ["https://ps.air-outer.com/api/user/self"]);
-});
-
-test("balance does not restore credentials removed from the account or clear an OAuth login warning", async t => {
-  const removed = await usage(t, null, { ...airAuth, type: "api", agent2apiSignIn: "expired", agent2apiAuthRemoved: true });
-  assert.deepEqual(removed.calls, []);
-  assert.equal(removed.result.signIn, undefined);
-  const oauth = await usage(t, balance(), { ...airAuth, type: "oauth", agent2apiSignIn: "expired" }, {}, ["https://ps.air-outer.com"]);
-  assert.equal(oauth.result.balance, "150.00 USD");
-  assert.equal(oauth.result.signIn, undefined);
+test("Magpie account deduplication matches site and userId while missing auth returns empty windows", async t => {
+  const p = await plugin();
+  assert.equal(p.auth.same({ metadata: { site: "org", userId: "42" } }, { metadata: { userId: "42" } }), true);
+  assert.equal(p.auth.same({ metadata: { site: "air", userId: "42" } }, { metadata: { site: "org", userId: "42" } }), false);
+  assert.equal(p.auth.same({ metadata: { site: "air", userId: "42" } }, { metadata: { site: "air", userId: "99" } }), false);
+  assert.equal(p.auth.same({ key: "sk-a" }, { key: "sk-b" }), undefined);
+  const empty = await usage(t, null, null);
+  assert.deepEqual(empty.calls, []);
+  assert.deepEqual(empty.result, { windows: [] });
 });
 
 test("balance falls back to the international site when the domestic site is unavailable", async t => {

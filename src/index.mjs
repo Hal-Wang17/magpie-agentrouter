@@ -226,7 +226,7 @@ function dailyWindows({ resetsAt, spend, consumption, checkin }, rate) {
 
 async function usageOf(getAuth, provider, context) {
   const auth = await getAuth();
-  if (!auth || auth.agent2apiAuthRemoved === true) return { windows: [] };
+  if (!auth) return { windows: [] };
   // Balance prefers the site selected for model roots and falls back to the
   // other trusted AgentRouter site when that site is unavailable.
   const primary = siteBase(provider, auth);
@@ -242,10 +242,9 @@ async function usageOf(getAuth, provider, context) {
   const rate = Number.isFinite(rateValue) && rateValue > 0 ? rateValue : 500000;
   const daily = await tokenDailyReadings(result.site, auth, context?.signal);
   const left = bal.quota / rate;
+  const username = meta(auth, "username");
   return {
-    // Older versions wrote this plugin sign-in flag after a balance error.
-    // tokenBalance verified the same user; ask the host to clear the flag.
-    ...(auth.type === "api" && auth.agent2apiSignIn === "expired" ? { signIn: "renewed" } : {}),
+    ...(typeof username === "string" && username.trim() ? { user: username.trim() } : {}),
     plan: "钱包余额", balance: `${left.toFixed(2)} USD`,
     windows: [
       { name: "账户额度", balance: left, amount: bal.used / rate, limit: bal.total / rate, unit: "USD" },
@@ -280,6 +279,12 @@ export const AgentRouterAuthPlugin = async (input, options = {}) => {
     auth: {
       provider: PROVIDER,
       icon: ICON,
+      maxConcurrency: 2,
+      same(a, b) {
+        const idA = meta(a, "userId"), idB = meta(b, "userId");
+        if (idA && idB) return (meta(a, "site") ?? "org") === (meta(b, "site") ?? "org") && String(idA) === String(idB);
+        return undefined;
+      },
       methods: [
         { type: "api", label: "AgentRouter 国际站（agentrouter.org）", prompts: ACCOUNT_PROMPTS,
           // A method choice renders as buttons in Magpie. Each credential is

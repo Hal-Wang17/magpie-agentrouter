@@ -1,6 +1,6 @@
 # 贡献指南
 
-感谢你帮助改进 `agent2api-agentrouter`。
+感谢你帮助改进 `magpie-agentrouter`。
 
 ## 开发
 
