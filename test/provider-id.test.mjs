@@ -3,12 +3,12 @@ import { readFileSync } from "node:fs";
 import test from "node:test";
 import plugin from "../src/index.mjs";
 
-test("the provider and plugin cards use the same bundled AgentRouter site icon", async () => {
+test("the provider and plugin cards use the same bundled Magpie NewAPI icon", async () => {
   const manifest = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8"));
-  const logo = "assets/agentrouter.png";
+  const logo = "assets/newapi-color.svg";
   assert.ok(manifest.files.includes(logo));
-  const png = readFileSync(new URL(`../${logo}`, import.meta.url));
-  const expected = `data:image/png;base64,${png.toString("base64")}`;
+  const svg = readFileSync(new URL(`../${logo}`, import.meta.url));
+  const expected = `data:image/svg+xml;base64,${svg.toString("base64")}`;
   assert.equal(manifest.magpie.icon, expected);
   assert.equal((await plugin()).auth.icon, expected);
 });

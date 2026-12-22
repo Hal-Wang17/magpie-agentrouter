@@ -7,7 +7,7 @@ import { buildModelCatalog, MODELS_DEV_BASE_URL, PRICING_FALLBACK, enrichModel }
 
 const PROVIDER = "agentrouter";
 const DISPLAY_NAME = "Agent Router";
-const ICON = "data:image/png;base64," + readFileSync(new URL("../assets/agentrouter.png", import.meta.url)).toString("base64");
+const ICON = "data:image/svg+xml;base64," + readFileSync(new URL("../assets/newapi-color.svg", import.meta.url)).toString("base64");
 const ENDPOINT = SITES.org.api;
 function isAgentRouterProvider(id) {
   return id === PROVIDER || (typeof id === "string" && id.startsWith(`${PROVIDER}-`));
