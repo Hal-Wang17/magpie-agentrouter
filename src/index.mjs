@@ -3,7 +3,7 @@ import { readFileSync } from "node:fs";
 import { SITES, DEFAULT_HEADERS, meta, ACCOUNT_PROMPTS, authorizeAccount, usableModelKey,
   tokenBalanceWithFallback, tokenDailyReadings, passwordCheckin, accountError } from "./account.mjs";
 import { Models } from "@opencode-ai/models";
-import { buildModelCatalog, MODELS_DEV_BASE_URL, PRICING_FALLBACK, enrichModel } from "./models.mjs";
+import { buildModelCatalog, MODELS_DEV_BASE_URL, PRICING_FALLBACK, enrichModel, modelApiBase } from "./models.mjs";
 
 const PROVIDER = "agentrouter";
 const DISPLAY_NAME = "Agent Router";
@@ -110,21 +110,22 @@ function capabilityFlags(entry) {
 }
 
 function modelsFrom(items, prices = new Map(),
-  { openAIAPI = `${SITES.org.api}/v1`, anthropicAPI = SITES.org.site, catalog } = {}) {
+  { openAIAPI = `${SITES.org.api}/v1`, anthropicAPI = versionedBase(`${SITES.org.api}/v1`, "v1"), catalog } = {}) {
   const out = {};
   for (const item of items ?? []) {
     const id = String(item?.id ?? item?.model_name ?? "");
     if (!id) continue;
-    const source = enrichModel({ ...item, id }, prices.get(id), catalog);
+    const source = enrichModel({ ...item, id }, prices.get(id), catalog, openAIAPI);
     if (!source) continue;
     const npm = source.provider?.npm ?? "@ai-sdk/openai-compatible";
     const gemini = ["@ai-sdk/google", "@ai-sdk/google-vertex"].includes(npm);
-    const url = gemini ? versionedBase(openAIAPI, "v1beta") : npm === "@ai-sdk/anthropic" ? anthropicAPI : openAIAPI;
+    const url = npm === "@ai-sdk/anthropic" ? versionedBase(anthropicAPI, "v1") : modelApiBase(npm, openAIAPI);
     const wireId = typeof item?.api_id === "string" && item.api_id.trim() ? item.api_id.trim() : id;
     out[id] = {
       id,
       name: source.name ?? id,
       api: { id: gemini ? wireId.replace(/^models\//, "") : wireId, url, npm },
+      provider: { npm, api: url },
       ...(source.description ? { description: source.description } : {}),
       ...(source.limit ? { limit: source.limit } : {}),
       capabilities: capabilityFlags(source),
@@ -138,7 +139,11 @@ function modelsFrom(items, prices = new Map(),
 }
 
 function declaredModels() {
-  return Object.fromEntries(PRICING_FALLBACK.map(m => [m.model_name, enrichModel(m, {})]));
+  return Object.fromEntries(PRICING_FALLBACK.map(m => [m.model_name, {
+    ...enrichModel(m, {}, new Map(), `${ENDPOINT}/v1`),
+    api: { id: m.model_name, url: `${ENDPOINT}/v1`, npm: "@ai-sdk/openai" },
+    provider: { npm: "@ai-sdk/openai", api: `${ENDPOINT}/v1` },
+  }]));
 }
 
 async function pricingOf(site, signal) {
@@ -176,7 +181,9 @@ async function modelsOf(provider, { auth, signal: parentSignal } = {}) {
   const site = siteBase(provider, auth);
   const api = apiBase(provider, auth);
   const customEndpoint = meta(auth, "endpoint") ?? provider?.endpoint;
-  const anthropicAPI = isURLish(customEndpoint) ? api : site;
+  // Anthropic Messages lives at <origin>/v1/messages; a bare site origin would
+  // resolve to /messages (the web SPA fallback HTML) in Magpie's pluginFetch.
+  const anthropicAPI = versionedBase(isURLish(customEndpoint) ? api : api, "v1");
   const endpoints = { openAIAPI: api, anthropicAPI };
   const deadline = AbortSignal.timeout(30_000);
   const signal = parentSignal ? AbortSignal.any([deadline, parentSignal]) : deadline;
@@ -262,7 +269,14 @@ async function checkinOf(getAuth, provider, context) {
 function geminiRequest(input) {
   try {
     const url = new URL(input instanceof Request ? input.url : input);
-    return /\/v1(?:beta)?\/models\/[^/]+:(?:streamGenerateContent|generateContent|countTokens)$/.test(url.pathname) ? url : null;
+    return /(?:\/v1(?:beta)?)?\/models\/.+:(?:streamGenerateContent|generateContent|countTokens)$/i.test(url.pathname) ? url : null;
+  } catch { return null; }
+}
+
+function anthropicMessagesRequest(input) {
+  try {
+    const url = new URL(input instanceof Request ? input.url : input);
+    return /\/(?:v1\/)?messages\/?$/i.test(url.pathname) ? url : null;
   } catch { return null; }
 }
 
@@ -308,11 +322,40 @@ export const AgentRouterAuthPlugin = async (input, options = {}) => {
             applyHeaders(h, headersOf(provider, auth));
             for (const name of ["Authorization", "Cookie", "Proxy-Authorization", "New-Api-User", "X-Api-Key", "X-Goog-Api-Key"]) h.delete(name);
             const gemini = geminiRequest(input);
+            const anthropic = anthropicMessagesRequest(input);
+            let finalInput = input;
+            let method = init.method ?? (input instanceof Request ? input.method : "POST");
             if (gemini) {
+              if (!gemini.pathname.startsWith("/v1beta/")) gemini.pathname = "/v1beta" + gemini.pathname.replace(/^\/v1/, "");
+              if (!gemini.searchParams.has("alt") && /:streamGenerateContent$/i.test(gemini.pathname)) gemini.searchParams.set("alt", "sse");
               h.set("X-Goog-Api-Key", key);
               if (gemini.searchParams.get("alt") === "sse") h.set("Accept", "text/event-stream");
-            } else h.set("Authorization", `Bearer ${key}`);
-            return explainResponse(await fetch(input, { ...init, headers: h, ...(gemini ? { redirect: "manual" } : {}) }), {
+              // Codex-only client identity headers do not belong on Google requests.
+              h.delete("originator");
+              h.delete("version");
+              finalInput = String(gemini);
+            } else if (anthropic) {
+              if (!anthropic.pathname.startsWith("/v1/")) anthropic.pathname = "/v1" + anthropic.pathname;
+              h.set("X-Api-Key", key);
+              h.set("Authorization", `Bearer ${key}`);
+              if (!h.get("anthropic-version")) h.set("anthropic-version", "2023-06-01");
+              const ua = h.get("user-agent") ?? "";
+              if (!ua.startsWith("claude-cli/")) h.set("user-agent", "claude-cli/2.1.357 (external, cli)");
+              h.delete("originator");
+              h.delete("version");
+              if (anthropic.href !== (input instanceof Request ? input.url : String(input))) finalInput = String(anthropic);
+            } else {
+              h.set("Authorization", `Bearer ${key}`);
+            }
+            const sendInit = { ...init, method, headers: h, ...(gemini || anthropic ? { redirect: "manual" } : {}) };
+            // Always pass a plain URL string plus explicit method/body so URL normalization
+            // and method handling never depend on how a Request instance is re-wrapped.
+            const target = finalInput instanceof URL ? finalInput.href : (finalInput instanceof Request ? finalInput.url : String(finalInput));
+            if (input instanceof Request && init.body === undefined && method !== "GET" && method !== "HEAD") {
+              sendInit.body = await input.text();
+            }
+            if (method === "GET" || method === "HEAD") delete sendInit.body;
+            return explainResponse(await fetch(target, sendInit), {
               retryAfterSeconds: meta(auth, "retryAfterSeconds") ?? options?.retryAfterSeconds,
             });
           },

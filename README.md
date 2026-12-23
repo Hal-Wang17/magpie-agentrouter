@@ -7,7 +7,7 @@ AgentRouter 的 Magpie 供应商插件（兼容 OpenCode 插件接口），支�
 ## 功能
 
 - 使用 AgentRouter 国际站（`agentrouter.org`）或国内站（`ps.air-outer.com`）账号登录，支持多账号与同账号重登合并。
-- 使用账号可用的 AgentRouter 模型：GPT 走 OpenAI Responses，Gemini 走原生 Gemini API。
+- 使用账号可用的 AgentRouter 模型：按模型家族使用各自原生协议（GPT/Codex 走 OpenAI Responses、Claude 走 Anthropic Messages、Gemini 走原生 Gemini 流式、DeepSeek 等走 Chat Completions）。
 - 在 Magpie 额度卡片查看钱包余额、账户额度、今日消费和每日签到状态。
 - 由 Magpie 统一调度每日签到。
 
@@ -64,10 +64,10 @@ magpie plugin login agentrouter
 
 | 模型 | 上游协议 | 请求路径 |
 | --- | --- | --- |
-| GPT | OpenAI Responses | `/v1/responses` |
+| GPT / Codex / o1 / o3 / o4 | OpenAI Responses | `/v1/responses` |
 | Gemini | 原生 Gemini API | `/v1beta/models/{model}:streamGenerateContent?alt=sse` |
 
-客户端直接接入时，GPT 请选 **OpenAI Responses**，Gemini 请选 **Gemini API**；Gemini 请求不会回退到 OpenAI Chat Completions。已添加的账号可在更新插件后刷新模型列表，无需重新登录。
+客户端直接接入时按上表选择原生协议（Claude 选 **Anthropic Messages**，GPT 选 **OpenAI Responses**，Gemini 选 **Gemini API**，DeepSeek 等选 **OpenAI 兼容 Chat**）；Gemini 请求使用 `x-goog-api-key`，Claude 请求使用 `x-api-key` 并带 `anthropic-version`。已添加的账号可在更新插件后刷新模型列表，无需重新登录。
 
 模型的能力、上下文限制和思考等级通过 `@opencode-ai/models` 从 models.dev 目录读取。插件不缓存目录数据；Magpie 会缓存模型列表并按计划刷新，因此刷新频率由 Magpie 控制。目录中没有记录的模型只显示账号接口提供的字段。
 

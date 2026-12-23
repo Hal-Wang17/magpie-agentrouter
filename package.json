@@ -1,6 +1,6 @@
 {
   "name": "magpie-agentrouter",
-  "version": "0.11.2",
+  "version": "0.11.3",
   "description": "Agent Router 的 Magpie 供应商插件：模型调用、余额查询与每日签到。",
   "type": "module",
   "main": "./src/index.mjs",
@@ -8,7 +8,7 @@
     "@opencode-ai/models": "0.0.152"
   },
   "scripts": {
-    "test": "node --test test/models.test.mjs test/body-inspection.test.mjs test/usage.test.mjs test/loader-stream.test.mjs test/response-bounds.test.mjs test/checkin.test.mjs test/auth-guidance.test.mjs test/auth-auto.test.mjs test/auth-flow.test.mjs test/auth-request-boundary.test.mjs test/response-preservation.test.mjs test/provider-id.test.mjs",
+    "test": "node --test test/models.test.mjs test/body-inspection.test.mjs test/usage.test.mjs test/loader-stream.test.mjs test/response-bounds.test.mjs test/checkin.test.mjs test/auth-guidance.test.mjs test/auth-auto.test.mjs test/auth-flow.test.mjs test/auth-request-boundary.test.mjs test/response-preservation.test.mjs test/provider-id.test.mjs test/native-protocol.test.mjs",
     "test:magpie-ui": "node --test test/magpie-ui.test.mjs"
   },
   "exports": "./src/index.mjs",

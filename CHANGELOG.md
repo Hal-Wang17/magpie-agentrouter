@@ -2,6 +2,11 @@
 
 本文件只记录对外可见的变化；纯文档、测试和内部维护版本不列出。
 
+## 0.11.3 — 2026-12-23
+
+- 按模型家族原生协议补全识别：Claude 走 Anthropic Messages（`@ai-sdk/anthropic`）、Gemini 走 Gemini 原生流式（`@ai-sdk/google`）、GPT/Codex/o 系列走 OpenAI Responses（`@ai-sdk/openai`），DeepSeek 等其余模型走 Chat Completions（`@ai-sdk/openai-compatible`）。
+- 修复 Claude 等 Anthropic 模型 `api.url` 缺少 `/v1` 导致请求打到 `<origin>/messages`（网站前端 HTML）的问题，现在指向 `<origin>/v1/messages`；模型目录同时写入 `provider.npm`/`provider.api` 供 `config` 钩子使用。
+
 ## 0.11.2 — 2026-12-22
 
 - 提供商与插件卡片图标改回 Magpie 内置的 NewAPI 彩色图标（`assets/newapi-color.svg`）。

@@ -113,7 +113,7 @@ test("live models use per-model SDK protocols and the selected site's API roots"
     id: "gemini-4-carbon", url: "https://ps.air-outer.com/v1beta", npm: "@ai-sdk/google",
   });
   assert.equal(models["claude-opus-5"].api.npm, "@ai-sdk/anthropic");
-  assert.equal(models["claude-opus-5"].api.url, "https://ps.air-outer.com");
+  assert.equal(models["claude-opus-5"].api.url, "https://ps.air-outer.com/v1");
   assert.deepEqual(Object.keys(models["claude-opus-5"].variants), ["low", "medium", "high", "xhigh", "max"]);
   assert.equal(models["deepseek-v4-flash"].api.npm, "@ai-sdk/openai-compatible");
   assert.equal(models["deepseek-v4-flash"].api.url, "https://ps.air-outer.com/v1");
@@ -288,7 +288,7 @@ test("an uncatalogued Anthropic-only model is routed through Anthropic, not the 
   const p = await plugin();
   const models = await p.provider.models({}, { auth: { key: "sk-fixture" } });
   assert.equal(models["future-model"].api.npm, "@ai-sdk/anthropic");
-  assert.equal(models["future-model"].api.url, "https://agentrouter.org");
+  assert.equal(models["future-model"].api.url, "https://agentrouter.org/v1");
   assert.equal(models["future-model"].limit, undefined);
 });
 

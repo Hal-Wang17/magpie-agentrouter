@@ -64,16 +64,27 @@ export const PRICING_FALLBACK = [
   { model_name: "gpt-6.2-sol", name: "GPT-6.2 Sol", supported_endpoint_types: ["openai"] },
 ];
 
-function agentRouterProtocol(...ids) {
+export function agentRouterProtocol(...ids) {
   for (const id of ids) {
     if (typeof id !== "string") continue;
-    const bare = id.trim().split("/").at(-1);
-    if (/^(?:gpt|chatgpt)(?:[-_]|$)/i.test(bare)) return "@ai-sdk/openai";
-    if (/^gemini(?:[-_]|$)/i.test(bare)) return "@ai-sdk/google";
+    const trimmed = id.trim().toLowerCase().replace(/^models\//, "");
+    const bare = trimmed.split("/").at(-1);
+    if (bare.startsWith("claude") || trimmed.startsWith("anthropic/")) return "@ai-sdk/anthropic";
+    if (bare.startsWith("gemini") || trimmed.startsWith("google/")) return "@ai-sdk/google";
+    if (/^(?:gpt|chatgpt|codex)(?:[-_.0-9]|$)/i.test(bare) || /^o[134](?:[-_.]|$)/i.test(bare) ||
+        trimmed.startsWith("openai/")) return "@ai-sdk/openai";
   }
+  return undefined;
 }
 
-export function enrichModel(model, pricing = {}, catalog = new Map()) {
+export function modelApiBase(npm, openAIBase) {
+  const stripped = String(openAIBase ?? "https://agentrouter.org/v1").replace(/\/+$/, "").replace(/\/v1(?:beta)?$/i, "");
+  if (npm === "@ai-sdk/google" || npm === "@ai-sdk/google-vertex") return `${stripped}/v1beta`;
+  // Anthropic Messages and OpenAI Responses both live under /v1 on AgentRouter.
+  return `${stripped}/v1`;
+}
+
+export function enrichModel(model, pricing = {}, catalog = new Map(), apiUrl = "https://agentrouter.org/v1") {
   // A display name is never the model ID when a machine ID is present; using
   // "GPT-6.2 Sol" here would bypass the gpt-* protocol default below.
   const id = String(model?.id ?? model?.model_name ?? model?.name ?? pricing?.model_name ?? "");
@@ -112,11 +123,11 @@ export function enrichModel(model, pricing = {}, catalog = new Map()) {
       : endpointNpm ?? meta.provider?.npm ?? "@ai-sdk/openai-compatible";
   const provider = model?.provider && typeof model.provider === "object" ? model.provider : meta.provider;
   result.provider = {
-    // AgentRouter's GPT and Gemini models have fixed wire formats even when
-    // the catalog or pricing also advertises generic OpenAI compatibility.
-    npm: agentRouterProtocol(model?.api_id, id, canonical) ?? provider?.npm ?? defaultNpm,
-    api: model?.api ?? provider?.api,
+    // Each model family speaks its own native protocol; provider.npm is what
+    // Magpie's config hook reads, while api.npm serves the models hook.
+    npm: agentRouterProtocol(model?.api_id, id, canonical) ?? (endpointNpm || undefined) ?? provider?.npm ?? defaultNpm,
   };
+  result.provider.api = modelApiBase(result.provider.npm, model?.api ?? apiUrl);
   if (model?.description) result.description = model.description;
   if (model?.modalities) result.modalities = model.modalities;
   for (const name of ["reasoning", "tool_call", "attachment", "structured_output", "temperature"]) {
