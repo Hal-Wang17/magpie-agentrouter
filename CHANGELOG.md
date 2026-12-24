@@ -2,6 +2,10 @@
 
 本文件只记录对外可见的变化；纯文档、测试和内部维护版本不列出。
 
+## 0.11.4 — 2026-12-24
+
+- 供应商显示名称由 `Agent Router` 改回 `AgentRouter`，原有供应商 ID 和账号关联保持一致。
+
 ## 0.11.3 — 2026-12-23
 
 - 按模型家族原生协议补全识别：Claude 走 Anthropic Messages（`@ai-sdk/anthropic`）、Gemini 走 Gemini 原生流式（`@ai-sdk/google`）、GPT/Codex/o 系列走 OpenAI Responses（`@ai-sdk/openai`），DeepSeek 等其余模型走 Chat Completions（`@ai-sdk/openai-compatible`）。

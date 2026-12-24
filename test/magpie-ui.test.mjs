@@ -41,7 +41,7 @@ test("Magpie UI offers site buttons and four separate credential fields without 
     page.on("request", r => { if (r.method() === "POST") posts.push(new URL(r.url()).pathname); });
     base.searchParams.set("k", process.env.MAGPIE_TEST_WEB_KEY || "");
     await page.goto(base.href, { waitUntil: "networkidle" });
-    await page.getByRole("button", { name: "Agent Router", exact: true }).click();
+    await page.getByRole("button", { name: "AgentRouter", exact: true }).click();
     await page.getByRole("button", { name: internationalSite, exact: true }).waitFor({ state: "visible" });
     await page.getByRole("button", { name: domesticSite, exact: true }).waitFor({ state: "visible" });
     await page.getByRole("button", { name: internationalSite, exact: true }).click();

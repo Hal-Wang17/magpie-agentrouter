@@ -6,7 +6,7 @@ import { Models } from "@opencode-ai/models";
 import { buildModelCatalog, MODELS_DEV_BASE_URL, PRICING_FALLBACK, enrichModel, modelApiBase } from "./models.mjs";
 
 const PROVIDER = "agentrouter";
-const DISPLAY_NAME = "Agent Router";
+const DISPLAY_NAME = "AgentRouter";
 const ICON = "data:image/svg+xml;base64," + readFileSync(new URL("../assets/newapi-color.svg", import.meta.url)).toString("base64");
 const ENDPOINT = SITES.org.api;
 function isAgentRouterProvider(id) {
